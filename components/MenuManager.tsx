@@ -28,7 +28,7 @@ export default function MenuManager({
   const [lang, setLang] = useState<Lang>("uk");
   const [categories, setCategories] = useState(initialCategories);
   const [items, setItems] = useState(initialMenuItems);
-  const [editingItem, setEditingItem] = useState<{ item: MenuItem | null; categoryId: string } | null>(
+  const [editingItem, setEditingItem] = useState<{ item: MenuItem | null; categoryId: string; copy?: boolean } | null>(
     null
   );
   const [editingCategory, setEditingCategory] = useState<MenuCategory | null | "new">(null);
@@ -237,6 +237,15 @@ export default function MenuManager({
                               last={itemIndex === categoryItems.length - 1}
                               lang={lang}
                             />
+                            {!isCopy && (
+                              <button
+                                onClick={() => setEditingItem({ item, categoryId: item.category_id, copy: true })}
+                                title={lang === "uk" ? "Створити копію цього товару" : "Duplicate this item"}
+                                className="text-[12px] text-stone-500 hover:text-stone-900 px-2 py-1"
+                              >
+                                {lang === "uk" ? "Копіювати" : "Copy"}
+                              </button>
+                            )}
                             <button
                               onClick={() => setEditingItem({ item, categoryId: item.category_id })}
                               className="text-[12px] text-stone-500 hover:text-stone-900 px-2 py-1"
@@ -276,6 +285,7 @@ export default function MenuManager({
         <MenuItemForm
           lang={lang}
           item={editingItem.item}
+          isCopy={editingItem.copy}
           categories={categories}
           defaultCategoryId={editingItem.categoryId}
           onClose={() => setEditingItem(null)}

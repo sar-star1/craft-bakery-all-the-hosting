@@ -12,6 +12,7 @@ const initialState: SaveMenuItemState = {};
 export default function MenuItemForm({
   lang,
   item,
+  isCopy = false,
   categories,
   defaultCategoryId,
   onClose,
@@ -20,6 +21,8 @@ export default function MenuItemForm({
 }: {
   lang: Lang;
   item: MenuItem | null;
+  // Opens `item` as a prefilled NEW item (nothing is saved until «Зберегти»; the photo is shared).
+  isCopy?: boolean;
   categories: MenuCategory[];
   defaultCategoryId?: string;
   onClose: () => void;
@@ -27,6 +30,7 @@ export default function MenuItemForm({
   onMockSave?: (item: MenuItem) => void;
 }) {
   const t = STR[lang];
+  const editing = item && !isCopy ? item : null; // the item being changed (null: a new one, possibly a copy)
   const [state, formAction, pending] = useActionState(saveMenuItem, initialState);
   const [mockError, setMockError] = useState<string | undefined>();
   const formRef = useRef<HTMLFormElement>(null);
@@ -96,7 +100,7 @@ export default function MenuItemForm({
                 const minOrderOverrideRaw = String(formData.get("min_order_override") ?? "").trim();
                 const now = new Date().toISOString();
                 onMockSave?.({
-                  id: item?.id ?? `menu_mock_${Date.now()}`,
+                  id: editing?.id ?? `menu_mock_${Date.now()}`,
                   category_id: categoryId,
                   name_uk: nameUk,
                   name_en: String(formData.get("name_en") ?? "").trim() || null,
@@ -113,8 +117,8 @@ export default function MenuItemForm({
                   photo_url: item?.photo_url ?? null,
                   is_active: formData.get("is_active") === "on",
                   show_in_new: formData.get("show_in_new") === "on",
-                  sort_order: item?.sort_order ?? 0,
-                  created_at: item?.created_at ?? now,
+                  sort_order: editing?.sort_order ?? 0,
+                  created_at: editing?.created_at ?? now,
                   updated_at: now,
                 });
                 onClose();
@@ -123,10 +127,17 @@ export default function MenuItemForm({
         }
         className="relative bg-white rounded-lg shadow-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto"
       >
-        {item && <input type="hidden" name="id" value={item.id} />}
+        {editing && <input type="hidden" name="id" value={editing.id} />}
         {item?.photo_url && <input type="hidden" name="existing_photo_url" value={item.photo_url} />}
 
-        <h2 className="font-serif text-xl mb-5">{item ? t.menuFormTitleEdit : t.menuFormTitleNew}</h2>
+        <h2 className="font-serif text-xl mb-5">{editing ? t.menuFormTitleEdit : isCopy ? (lang === "uk" ? "Копія товару" : "Copy of item") : t.menuFormTitleNew}</h2>
+        {isCopy && (
+          <p className="text-[12px] text-stone-500 bg-amber-50 border border-amber-100 rounded px-3 py-2 -mt-2 mb-4">
+            {lang === "uk"
+              ? "Це копія: змініть назву (і за потреби ціну, опис), потім натисніть «Зберегти». Поки не збережете, нічого не створиться. Фото можна лишити те саме."
+              : "This is a copy: change the name (and price or description if needed), then save. Nothing is created until you save. You can keep the same photo."}
+          </p>
+        )}
 
         <div className="space-y-4">
           <div>
@@ -149,7 +160,7 @@ export default function MenuItemForm({
               <label className="text-[12px] text-stone-500 block mb-1">{t.fItemNameUk}</label>
               <input
                 name="name_uk"
-                defaultValue={item?.name_uk}
+                defaultValue={isCopy && item ? `${item.name_uk} (копія)` : item?.name_uk}
                 className="w-full border border-stone-200 rounded px-3 py-2 text-sm"
               />
             </div>
@@ -265,7 +276,7 @@ export default function MenuItemForm({
 
           <div>
             <label className="flex items-center gap-2 text-sm text-stone-600">
-              <input type="checkbox" name="show_in_new" defaultChecked={item?.show_in_new ?? false} />
+              <input type="checkbox" name="show_in_new" defaultChecked={isCopy ? false : item?.show_in_new ?? false} />
               {lang === "uk" ? "Показувати також у «Новинках»" : "Also show in “New”"}
             </label>
             <p className="text-[12px] text-stone-400 mt-1 ml-6">
