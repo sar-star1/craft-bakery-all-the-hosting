@@ -211,6 +211,18 @@ export default function MenuManager({
                                   </span>
                                 )
                               )}
+                              {item.festive_item_id && (
+                                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-fuchsia-100 text-fuchsia-900 shrink-0">
+                                  {lang === "uk"
+                                    ? `🎉 святковий: ${items.find((x) => x.id === item.festive_item_id)?.name_uk ?? "?"}`
+                                    : `🎉 festive: ${items.find((x) => x.id === item.festive_item_id)?.name_uk ?? "?"}`}
+                                </span>
+                              )}
+                              {items.some((x) => x.festive_item_id === item.id) && (
+                                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-fuchsia-50 text-fuchsia-800 shrink-0">
+                                  {lang === "uk" ? "святковий варіант (на сайті — через класичний)" : "festive version (shown via the classic item)"}
+                                </span>
+                              )}
                               {!item.is_active && (
                                 <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-stone-200 text-stone-500 shrink-0">
                                   {t.inactiveLabel}
@@ -286,6 +298,7 @@ export default function MenuManager({
           lang={lang}
           item={editingItem.item}
           isCopy={editingItem.copy}
+          items={items}
           categories={categories}
           defaultCategoryId={editingItem.categoryId}
           onClose={() => setEditingItem(null)}

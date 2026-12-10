@@ -182,6 +182,7 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
           price_uah: i.price,
           original_price_uah: i.original_price,
           promo: i.promo_label,
+          festive_decor_version_item_id: i.festive_item_id ?? undefined, // a separate «святковий» item for the same product
           weight: i.weight,
           min_order: i.min_order_override ?? categoryById.get(i.category_id)?.min_order,
         }))

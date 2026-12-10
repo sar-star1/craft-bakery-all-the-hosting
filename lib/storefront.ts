@@ -26,6 +26,10 @@ export interface StoreItem {
   // A copy shown in «Новинки» of an item that belongs to another category: it counts toward ITS
   // category's minimum, never toward «Новинки».
   copyFromOtherCategory?: boolean;
+  // The festive version of this item (Класичний / Святковий choice on the card).
+  festive?: StoreItem;
+  // Set on a festive item that is offered through its classic item's card: it is not listed on its own.
+  variantOf?: string;
 }
 
 export interface StoreCategory {
@@ -82,6 +86,21 @@ export function buildStoreData(
     i.category_id === homeId ? toStoreItem(i) : { ...toStoreItem(i), copyFromOtherCategory: true };
   const flagged = newList.map((i) => asStoreItem(i, newSection?.id));
 
+  // Classic items with a festive version: the version rides on the classic card and is not listed separately.
+  const activeById = new Map(items.filter((i) => i.is_active).map((i) => [i.id, i]));
+  const festiveOf = new Map<string, MenuItem>(); // classic id -> festive item
+  for (const i of items) {
+    const f = i.is_active && i.festive_item_id && i.festive_item_id !== i.id ? activeById.get(i.festive_item_id) : undefined;
+    if (f && !festiveOf.has(i.id) && !items.some((x) => x.is_active && x.festive_item_id === i.id)) festiveOf.set(i.id, f);
+  }
+  const festiveIds = new Map([...festiveOf].map(([classic, f]) => [f.id, classic]));
+  const decorate = (s: StoreItem): StoreItem => {
+    const f = festiveOf.get(s.id);
+    if (f) return { ...s, festive: toStoreItem(f) };
+    const classic = festiveIds.get(s.id);
+    return classic ? { ...s, variantOf: classic } : s;
+  };
+
   const storeCategories = sortedCategories
     .map((cat): StoreCategory => ({
       id: cat.id,
@@ -89,18 +108,19 @@ export function buildStoreData(
       minOrder: cat.min_order,
       note: cat.note_uk,
       items:
-        cat.id === newSection?.id
+        (cat.id === newSection?.id
           ? flagged
           : items
               .filter((i) => i.category_id === cat.id && i.is_active)
               .sort((a, b) => a.sort_order - b.sort_order)
-              .map(toStoreItem),
+              .map(toStoreItem)
+        ).map(decorate),
     }))
     .filter((c) => c.items.length > 0);
 
   // No «Новинки» category yet, but something is flagged: show a section for it at the top.
   if (!newSection && flagged.length > 0) {
-    storeCategories.unshift({ id: "new-section", name: "Новинки", minOrder: 0, note: null, items: flagged });
+    storeCategories.unshift({ id: "new-section", name: "Новинки", minOrder: 0, note: null, items: flagged.map(decorate) });
   }
 
   const promoRow = siteContent.find((c) => c.key === "promo_banner")?.content_json as

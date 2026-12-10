@@ -13,6 +13,7 @@ export default function MenuItemForm({
   lang,
   item,
   isCopy = false,
+  items = [],
   categories,
   defaultCategoryId,
   onClose,
@@ -23,6 +24,8 @@ export default function MenuItemForm({
   item: MenuItem | null;
   // Opens `item` as a prefilled NEW item (nothing is saved until «Зберегти»; the photo is shared).
   isCopy?: boolean;
+  // All menu items, to pick the festive version from.
+  items?: MenuItem[];
   categories: MenuCategory[];
   defaultCategoryId?: string;
   onClose: () => void;
@@ -117,6 +120,7 @@ export default function MenuItemForm({
                   photo_url: item?.photo_url ?? null,
                   is_active: formData.get("is_active") === "on",
                   show_in_new: formData.get("show_in_new") === "on",
+                  festive_item_id: String(formData.get("festive_item_id") ?? "") || null,
                   sort_order: editing?.sort_order ?? 0,
                   created_at: editing?.created_at ?? now,
                   updated_at: now,
@@ -283,6 +287,32 @@ export default function MenuItemForm({
               {lang === "uk"
                 ? "Товар лишається у своїй категорії (зі своїм мінімальним замовленням) і додатково з'являється в «Новинках». Приберіть галочку, коли він перестане бути новинкою."
                 : "The item stays in its own category (and its minimum) and also appears under “New”. Untick when it is no longer new."}
+            </p>
+          </div>
+
+          <div>
+            <label className="text-[12px] text-stone-500 block mb-1">
+              {lang === "uk" ? "Святковий варіант (декор)" : "Festive version (decor)"}
+            </label>
+            <select
+              name="festive_item_id"
+              defaultValue={isCopy ? "" : item?.festive_item_id ?? ""}
+              className="w-full border border-stone-200 rounded px-3 py-2 text-sm"
+            >
+              <option value="">{lang === "uk" ? "— немає, лише класичний —" : "— none, classic only —"}</option>
+              {items
+                .filter((i) => i.id !== editing?.id)
+                .sort((a, b) => a.name_uk.localeCompare(b.name_uk, "uk"))
+                .map((i) => (
+                  <option key={i.id} value={i.id}>
+                    {i.name_uk}
+                  </option>
+                ))}
+            </select>
+            <p className="text-[12px] text-stone-400 mt-1">
+              {lang === "uk"
+                ? "Оберіть окрему позицію зі святковим оформленням (вона має свою ціну й фото). На картці цього товару на сайті з'явиться вибір «Класичний / Святковий», а сама святкова позиція окремо в меню не показуватиметься."
+                : "Pick the separate item with festive decor (own price and photo). This item's card on the website gets a Classic / Festive choice, and the festive item is not listed on its own."}
             </p>
           </div>
 

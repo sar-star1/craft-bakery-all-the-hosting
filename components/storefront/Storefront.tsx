@@ -71,6 +71,8 @@ export default function Storefront({
 }) {
   const { categories, promo, terms } = data;
   const [cart, setCart] = useState<CartMap>({});
+  // Items with a festive version: which one the visitor is looking at on the card (classic item id -> "festive").
+  const [decor, setDecor] = useState<Record<string, "classic" | "festive">>({});
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [placedOpen, setPlacedOpen] = useState(false);
   // After an order from a visitor we didn't know, the card made for them has its own start link.
@@ -109,10 +111,13 @@ export default function Storefront({
   const promoItems = useMemo(
     () =>
       promo.active
-        ? categories.flatMap((cat) => cat.items.filter((i) => i.promo && !i.copyFromOtherCategory).map((item) => ({ category: cat.name, item })))
+        ? categories.flatMap((cat) => cat.items.filter((i) => i.promo && !i.copyFromOtherCategory && !i.variantOf).map((item) => ({ category: cat.name, item })))
         : [],
     [categories, promo]
   );
+
+  // A category holding only festive versions (listed through their classic cards) has nothing of its own to show.
+  const listedCategories = useMemo(() => categories.filter((c) => c.items.some((i) => !i.variantOf)), [categories]);
 
   const itemById = useMemo(() => {
     const map = new Map<string, { item: StoreItem; category: string }>();
@@ -248,11 +253,16 @@ export default function Storefront({
     if (telegram) setPlacedOpen(true);
   };
 
-  const renderItem = (item: StoreItem, keyPrefix = "") => {
+  const renderItem = (base: StoreItem, keyPrefix = "") => {
+    // «Класичний / Святковий»: the card shows either version, each its own item (price, photo, quantity).
+    const festiveShown = Boolean(base.festive) && decor[base.id] === "festive";
+    const item = festiveShown && base.festive ? base.festive : base;
+    const other = base.festive ? (festiveShown ? base : base.festive) : null;
+    const otherQty = other ? cart[other.id] ?? 0 : 0;
     const qty = cart[item.id] ?? 0;
     return (
       <li
-        key={keyPrefix + item.id}
+        key={keyPrefix + base.id}
         className="flex flex-row sm:flex-col gap-3 sm:gap-0 border-b border-border pb-4 sm:border-0 sm:pb-0"
       >
         <div className="relative order-2 sm:order-none w-24 h-24 sm:w-full sm:h-auto sm:aspect-[4/3] flex-shrink-0 bg-secondary/40 overflow-hidden flex items-center justify-center">
@@ -291,6 +301,31 @@ export default function Storefront({
         </div>
 
         <div className="order-1 sm:order-none flex-1 min-w-0 flex flex-col">
+          {base.festive && (
+            <div className="sm:mt-3 -mb-1 sm:mb-0">
+              <div role="group" aria-label="Декор" className="inline-flex border border-border">
+                {(["classic", "festive"] as const).map((v) => {
+                  const active = (v === "festive") === festiveShown;
+                  return (
+                    <button
+                      key={v}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setDecor((prev) => ({ ...prev, [base.id]: v }))}
+                      className={`font-body uppercase tracking-[0.2em] text-[9px] px-2.5 py-1 transition-colors ${active ? "bg-foreground text-background" : "hover:bg-secondary"}`}
+                    >
+                      {v === "classic" ? "Класичний" : "Святковий"}
+                    </button>
+                  );
+                })}
+              </div>
+              {other && otherQty > 0 && (
+                <span className="ml-2 font-mono text-[10px] text-muted-foreground">
+                  {festiveShown ? "Класичний" : "Святковий"} у кошику: {otherQty}
+                </span>
+              )}
+            </div>
+          )}
           <div className="sm:mt-3 flex items-start justify-between gap-3">
             <h3 className="font-display-black uppercase text-sm leading-tight">{item.name}</h3>
             <span className="font-mono text-sm whitespace-nowrap">
@@ -389,7 +424,7 @@ export default function Storefront({
                     Акції · {promo.title}
                   </button>
                 )}
-                {categories.map((cat) => (
+                {listedCategories.map((cat) => (
                   <button
                     key={cat.id}
                     type="button"
@@ -476,7 +511,7 @@ export default function Storefront({
             )}
           </section>
         )}
-        {categories.map((cat) => {
+        {listedCategories.map((cat) => {
           const status = groupStatus.get(cat.id)!;
           return (
             <section key={cat.id} id={slugify(cat.name)} className="scroll-mt-24">
@@ -497,7 +532,7 @@ export default function Storefront({
                 )}
               </div>
               <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-6 sm:gap-y-10">
-                {cat.items.map((item) => renderItem(item))}
+                {cat.items.filter((i) => !i.variantOf).map((item) => renderItem(item))}
               </ul>
             </section>
           );
