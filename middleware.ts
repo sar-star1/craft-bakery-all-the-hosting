@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, safeEqual, sessionToken } from "@/lib/authToken";
+import { SESSION_COOKIE, verifySessionToken } from "@/lib/authToken";
 
 // Password gate for the dashboard. Public on purpose: the /order storefront
 // (clients place orders there), the Telegram webhook and the cron routes (both
@@ -35,12 +35,13 @@ export async function middleware(request: NextRequest) {
   const hasRealData = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
 
   if (!password) {
-    if (!hasRealData) return NextResponse.next();
+    if (!hasRealData) return noIndex(NextResponse.next());
     return redirectToLogin(request, "config");
   }
 
-  const cookie = request.cookies.get(SESSION_COOKIE)?.value;
-  if (cookie && safeEqual(cookie, await sessionToken(password))) return NextResponse.next();
+  if (await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value, password)) {
+    return noIndex(NextResponse.next());
+  }
   return redirectToLogin(request);
 }
 
@@ -49,11 +50,18 @@ function redirectToLogin(request: NextRequest, error?: string) {
   const next = request.nextUrl.pathname + request.nextUrl.search;
   url.pathname = "/login";
   url.search = `?${error ? `error=${error}&` : ""}next=${encodeURIComponent(next)}`;
-  return NextResponse.redirect(url);
+  return noIndex(NextResponse.redirect(url));
+}
+
+// Dashboard pages must never show up in search results.
+function noIndex(res: NextResponse) {
+  res.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  res.headers.set("Cache-Control", "private, no-store");
+  return res;
 }
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon\\.ico|login|order(?:/|$)|api/telegram/webhook|api/cron/|api/website-content$|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|css|js|woff2?)$).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico|robots\\.txt|login|order(?:/|$)|api/telegram/webhook|api/cron/|api/website-content$|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|css|js|woff2?)$).*)",
   ],
 };
