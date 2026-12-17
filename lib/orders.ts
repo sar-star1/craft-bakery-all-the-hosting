@@ -1,7 +1,7 @@
 import "server-only";
 import type { createSupabaseServerClient } from "@/lib/supabase/server";
 import { DEFAULT_ORDERING_RULES, PAYMENT_LABEL, deliveryFor, type DeliveryZone, type OrderingRules, type PaymentMethod } from "@/lib/orderRules";
-import { isTelegramConfigured, notifyAdmin } from "@/lib/telegram";
+import { isTelegramConfigured, notifyAdmin, splitForTelegram } from "@/lib/telegram";
 import type { OrderLine, PipelineStage } from "@/lib/types";
 
 type Db = ReturnType<typeof createSupabaseServerClient>;
@@ -183,7 +183,7 @@ export async function announceNewOrder(input: {
   address?: string;
   paymentMethod?: PaymentMethod;
   phone?: string;
-  total: number; // what the client pays, delivery included
+  total: number; // what the client pays, delivery included (kept for callers; the team's chat doesn't show amounts)
   deliveryFee: number;
   summary: string;
   needsReview: boolean;
@@ -197,29 +197,33 @@ export async function announceNewOrder(input: {
   if (!isTelegramConfigured()) return;
   const base = process.env.SITE_URL?.replace(/\/$/, "");
   const status = input.needsReview ? "pending_review" : "new";
-  await notifyAdmin(
-    [
-      `${input.amended ? "✏️ ЗАМОВЛЕННЯ ЗМІНЕНО" : "📦 НОВЕ ЗАМОВЛЕННЯ"} з ${input.origin} · ${input.total} ₴${input.deliveryFee ? ` (з доставкою ${input.deliveryFee} ₴)` : " (доставка безкоштовна)"}`,
+  // One item per line, the whole order — however long it is. (Items end in «×N»; a name may contain a comma.)
+  const items = input.summary.split(/(?<=×\d+),\s*/).map((s) => s.trim()).filter(Boolean);
+  const text = [
+      `${input.amended ? "✏️ ЗАМОВЛЕННЯ ЗМІНЕНО" : "📦 НОВЕ ЗАМОВЛЕННЯ"} з ${input.origin}`,
       `Назва: ${input.venueName}`,
       `ФОП: ${input.fop ?? "—"}`,
       `Адреса: ${input.address ?? "—"}`,
       `Оплата: ${input.paymentMethod ? PAYMENT_LABEL[input.paymentMethod] : "—"}`,
       input.phone ? `Телефон: ${input.phone}` : "",
       "",
-      input.summary.length > 300 ? `${input.summary.slice(0, 297)}...` : input.summary,
+      ...items.map((i) => `• ${i}`),
       input.note,
       input.approvalNote ? `Підтвердження: ${input.approvalNote}` : "",
       input.needsReview ? `Потребує перевірки: ${input.reviewReason ?? "замовлення не прив'язане до жодного клієнта."}` : "",
     ]
       .filter((l): l is string => typeof l === "string")
       .join("\n")
-      .replace(/\n{3,}/g, "\n\n"),
-    {
-      kind: "order",
-      buttons: [
-        [{ text: input.needsReview ? "👍 Перевірено" : "✅ Підтвердити", callback_data: `os:${input.orderId}:${status}` }],
-        ...(base ? [[{ text: "Відкрити в дашборді", url: `${base}/` }]] : []),
-      ],
-    }
-  );
+      .replace(/\n{3,}/g, "\n\n");
+  // A very long order goes out in several messages (nothing is cut); the confirm button is on the last one.
+  const parts = splitForTelegram(text);
+  const buttons = [
+    [{ text: input.needsReview ? "👍 Перевірено" : "✅ Підтвердити", callback_data: `os:${input.orderId}:${status}` }],
+    ...(base ? [[{ text: "Відкрити в дашборді", url: `${base}/` }]] : []),
+  ];
+  for (let i = 0; i < parts.length; i++) {
+    const last = i === parts.length - 1;
+    const body = i === 0 ? parts[i] : `(продовження ${i + 1}/${parts.length})\n${parts[i]}`;
+    await notifyAdmin(i === 0 && parts.length > 1 ? `${body}\n\n(1/${parts.length})` : body, { kind: "order", ...(last ? { buttons } : {}) });
+  }
 }
