@@ -71,6 +71,8 @@ export default function Storefront({
   const { categories, promo, terms } = data;
   const [cart, setCart] = useState<CartMap>({});
   // Items with a festive version: which one the visitor is looking at on the card (classic item id -> "festive").
+  // Phone: descriptions are cut to two lines; tapping one opens the rest.
+  const [openDesc, setOpenDesc] = useState<Record<string, boolean>>({});
   const [decor, setDecor] = useState<Record<string, "classic" | "festive">>({});
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [placedOpen, setPlacedOpen] = useState(false);
@@ -328,8 +330,16 @@ export default function Storefront({
             </span>
           </div>
           {item.description && (
-            <p className="text-[11px] text-muted-foreground mt-1 sm:mt-2 leading-relaxed font-light line-clamp-2 sm:line-clamp-none">
+            <p
+              onClick={() => setOpenDesc((prev) => ({ ...prev, [item.id]: !prev[item.id] }))}
+              className={`text-[11px] text-muted-foreground mt-1 sm:mt-2 leading-relaxed font-light cursor-pointer sm:cursor-default sm:line-clamp-none ${openDesc[item.id] ? "" : "line-clamp-2"}`}
+            >
               {item.description}
+              {item.description.length > 60 && (
+                <span className="sm:hidden font-body text-[10px] uppercase tracking-[0.15em] text-foreground underline ml-1">
+                  {openDesc[item.id] ? "згорнути" : "ще"}
+                </span>
+              )}
             </p>
           )}
           <p className="font-body text-[10px] uppercase tracking-[0.25em] text-muted-foreground mt-1 sm:mt-2">
@@ -372,7 +382,7 @@ export default function Storefront({
   };
 
   return (
-    <div className="storefront min-h-screen bg-background text-foreground pb-32">
+    <div className="storefront min-h-screen bg-background text-foreground pb-44">
       <Toaster />
 
       <header className="border-b border-border bg-background/95 backdrop-blur sticky top-0 z-30">
@@ -514,7 +524,11 @@ export default function Storefront({
                 </p>
                 {status.qty > 0 && (
                   <p
-                    className={`font-mono text-[11px] mt-1 ${status.ok ? "text-muted-foreground" : "text-destructive"}`}
+                    className={`font-mono text-[11px] mt-1 ${
+                      status.ok
+                        ? "text-muted-foreground"
+                        : "text-destructive max-sm:text-[13px] max-sm:font-semibold max-sm:bg-destructive/10 max-sm:inline-block max-sm:px-2 max-sm:py-1.5 max-sm:rounded"
+                    }`}
                   >
                     У групі: {status.qty} шт.
                     {status.ok ? "" : ` — потрібно ще ${status.min - status.qty} шт.`}
@@ -531,15 +545,25 @@ export default function Storefront({
 
       {cartLines.length > 0 && (
         <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-border bg-background/95 backdrop-blur">
+          {blockingIssues.length > 0 && (
+            // The minimums, in full and impossible to miss — on a phone this is what stops the order.
+            <div
+              role="alert"
+              className="bg-destructive text-destructive-foreground sm:bg-destructive/10 sm:text-destructive px-6 py-2.5 sm:py-2 space-y-0.5 max-h-[35vh] overflow-y-auto"
+            >
+              {blockingIssues.map((msg) => (
+                <p key={msg} className="font-body text-[13px] sm:text-[11px] font-semibold sm:font-medium leading-snug">
+                  {msg}
+                </p>
+              ))}
+            </div>
+          )}
           <div className="container mx-auto px-6 py-3 flex items-center justify-between gap-4">
             <div className="min-w-0">
               <p className="font-body text-[10px] uppercase tracking-[0.3em] text-muted-foreground">Кошик</p>
               <p className="font-mono text-sm truncate">
                 {totalUnits} шт · {formatUAH(totalUah)}
               </p>
-              {blockingIssues.length > 0 && (
-                <p className="font-mono text-[11px] text-destructive truncate">{blockingIssues[0]}</p>
-              )}
             </div>
             <Button type="button" onClick={() => setCheckoutOpen(true)} disabled={!canCheckout}>
               Оформити замовлення
