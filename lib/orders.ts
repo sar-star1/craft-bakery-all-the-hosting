@@ -1,6 +1,6 @@
 import "server-only";
 import type { createSupabaseServerClient } from "@/lib/supabase/server";
-import { DEFAULT_ORDERING_RULES, PAYMENT_LABEL, deliveryFor, type OrderingRules, type PaymentMethod } from "@/lib/orderRules";
+import { DEFAULT_ORDERING_RULES, PAYMENT_LABEL, deliveryFor, type DeliveryZone, type OrderingRules, type PaymentMethod } from "@/lib/orderRules";
 import { isTelegramConfigured, notifyAdmin } from "@/lib/telegram";
 import type { OrderLine, PipelineStage } from "@/lib/types";
 
@@ -31,6 +31,7 @@ export async function getOrderingRules(db: Db): Promise<OrderingRules> {
     min_order_total: num(raw.min_order_total, DEFAULT_ORDERING_RULES.min_order_total),
     free_delivery_from: num(raw.free_delivery_from, DEFAULT_ORDERING_RULES.free_delivery_from),
     delivery_fee: num(raw.delivery_fee, DEFAULT_ORDERING_RULES.delivery_fee),
+    delivery_fee_left_bank: num(raw.delivery_fee_left_bank, DEFAULT_ORDERING_RULES.delivery_fee_left_bank),
     auto_confirm_minutes: num(raw.auto_confirm_minutes, DEFAULT_ORDERING_RULES.auto_confirm_minutes),
     reply_delay_seconds: num(raw.reply_delay_seconds, DEFAULT_ORDERING_RULES.reply_delay_seconds),
   };
@@ -40,7 +41,7 @@ export type PricedOrder =
   | { ok: true; lines: OrderLine[]; total: number; delivery_fee: number; grand_total: number; rules: OrderingRules }
   | { ok: false; error: "unavailable" | "minimums" | "min_total"; issues: string[] };
 
-export async function priceOrderLines(db: Db, input: { item_id: string; qty: number }[]): Promise<PricedOrder> {
+export async function priceOrderLines(db: Db, input: { item_id: string; qty: number }[], zone?: DeliveryZone): Promise<PricedOrder> {
   const itemIds = input.map((l) => l.item_id);
   const [{ data: items }, { data: categories }, rules] = await Promise.all([
     db.from("menu_items").select("id, name_uk, price, category_id, min_order_override, is_active").in("id", itemIds),
@@ -94,7 +95,7 @@ export async function priceOrderLines(db: Db, input: { item_id: string; qty: num
       issues: [`Мінімальна сума замовлення — ${rules.min_order_total.toLocaleString("uk-UA")} грн (зараз ${total} грн)`],
     };
   }
-  const delivery_fee = deliveryFor(total, rules);
+  const delivery_fee = deliveryFor(total, rules, zone);
   return { ok: true, lines, total, delivery_fee, grand_total: total + delivery_fee, rules };
 }
 

@@ -264,7 +264,7 @@ on conflict (id) do nothing;
 -- Ordering numbers the team edits in Settings: smallest order, free-delivery
 -- threshold and the fee below it (all UAH).
 insert into site_content (key, content_json) values
-  ('ordering_rules', '{"min_order_total": 1000, "free_delivery_from": 2000, "delivery_fee": 250, "auto_confirm_minutes": 30, "reply_delay_seconds": 30}'::jsonb),
+  ('ordering_rules', '{"min_order_total": 1000, "free_delivery_from": 2200, "delivery_fee": 250, "delivery_fee_left_bank": 300, "auto_confirm_minutes": 30, "reply_delay_seconds": 30}'::jsonb),
   ('telegram_routing', '{}'::jsonb)   -- where staff alerts go: orders topic/chat (Settings)
 on conflict (key) do nothing;
 

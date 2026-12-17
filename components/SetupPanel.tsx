@@ -323,7 +323,8 @@ function OrderingRulesForm({ initial }: { initial: OrderingRules }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {field("min_order_total", "Мінімальна сума замовлення, ₴")}
         {field("free_delivery_from", "Безкоштовна доставка від, ₴")}
-        {field("delivery_fee", "Доставка нижче порогу, ₴")}
+        {field("delivery_fee", "Доставка нижче порогу: правий берег і інші райони, ₴")}
+        {field("delivery_fee_left_bank", "Доставка нижче порогу: лівий берег, ₴")}
         {field("auto_confirm_minutes", "Оформлювати замовлення, якщо клієнт мовчить, через (хв; 0 — вимкнути)")}
         {field("reply_delay_seconds", "Чекати нових повідомлень клієнта перед відповіддю (сек; 0 — відповідати одразу)")}
       </div>

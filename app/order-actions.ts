@@ -15,6 +15,8 @@ const orderSchema = z.object({
   phone: z.string().trim().min(5).max(40).regex(/^[+\d\s()-]+$/),
   email: z.string().trim().email().max(255).optional().or(z.literal("")),
   address: z.string().trim().min(3).max(500),
+  // Where it goes (the delivery fee differs between the Kyiv banks); a page opened before this existed sends nothing.
+  delivery_zone: z.enum(["right", "left", "other"]).optional(),
   notes: z.string().trim().max(1000).optional(),
   lines: z
     .array(z.object({ item_id: z.string().uuid(), qty: z.number().int().min(1).max(10000) }))
@@ -35,7 +37,7 @@ export async function submitWebsiteOrder(input: SubmitOrderInput): Promise<Submi
   if (!isSupabaseConfigured()) return { ok: false, error: "not_configured" };
   const supabase = createSupabaseServerClient();
 
-  const priced = await priceOrderLines(supabase, data.lines.map((l) => ({ item_id: l.item_id, qty: l.qty })));
+  const priced = await priceOrderLines(supabase, data.lines.map((l) => ({ item_id: l.item_id, qty: l.qty })), data.delivery_zone);
   if (!priced.ok) return { ok: false, error: priced.error, issues: priced.issues };
   const { lines, total, delivery_fee, grand_total } = priced;
 
@@ -93,6 +95,7 @@ export async function submitWebsiteOrder(input: SubmitOrderInput): Promise<Submi
       fop: data.fop,
       payment_method: data.payment_method,
       address: data.address,
+      delivery_zone: data.delivery_zone,
       email: data.email || undefined,
       phone: data.phone,
       delivery_fee,
