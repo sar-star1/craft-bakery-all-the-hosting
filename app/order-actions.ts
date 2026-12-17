@@ -6,7 +6,6 @@ import { refTokenToClientId } from "@/lib/clientToken";
 import { createSupabaseServerClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { confirmSiteOrderInTelegram } from "@/lib/siteOrderNotice";
 import { announceNewOrder, markClientOrdered, priceOrderLines, resolveWebsiteClient, saveClientProfile } from "@/lib/orders";
-import { getBotLink } from "@/lib/telegram";
 
 const orderSchema = z.object({
   ref: z.string().max(64).optional(),
@@ -24,8 +23,7 @@ const orderSchema = z.object({
 });
 
 export type SubmitOrderInput = z.input<typeof orderSchema>;
-// botLink: for a client card created from this very order, the personal link that ties their Telegram to it.
-export type SubmitOrderResult = { ok: true; botLink?: string } | { ok: false; error: string; issues?: string[] };
+export type SubmitOrderResult = { ok: true } | { ok: false; error: string; issues?: string[] };
 
 // Prices are always re-read from menu_items here — the browser only ever
 // sends item ids and quantities, never trusted amounts.
@@ -147,5 +145,5 @@ export async function submitWebsiteOrder(input: SubmitOrderInput): Promise<Submi
   }
   // Already in the bot? Confirm there too. (Not yet? The site offers a button that does it on the first tap.)
   if (clientId && how !== "phone") await confirmSiteOrderInTelegram(supabase, clientId).catch((err) => console.error("telegram confirmation failed", err));
-  return { ok: true, ...(how === "created" && clientId ? { botLink: getBotLink(clientId, false) ?? undefined } : {}) };
+  return { ok: true };
 }

@@ -35,7 +35,6 @@ const checkoutSchema = z.object({
     .min(5, "Вкажіть телефон")
     .max(40)
     .regex(/^[+\d\s()-]+$/, "Некоректний телефон"),
-  email: z.string().trim().email("Некоректний email").max(255).optional().or(z.literal("")),
   address: z.string().trim().min(3, "Вкажіть адресу доставки").max(500),
   notes: z.string().trim().max(1000).optional(),
 });
@@ -71,10 +70,10 @@ export default function Storefront({
 }) {
   const { categories, promo, terms } = data;
   const [cart, setCart] = useState<CartMap>({});
+  // Items with a festive version: which one the visitor is looking at on the card (classic item id -> "festive").
+  const [decor, setDecor] = useState<Record<string, "classic" | "festive">>({});
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [placedOpen, setPlacedOpen] = useState(false);
-  // After an order from a visitor we didn't know, the card made for them has its own start link.
-  const [ownBotLink, setOwnBotLink] = useState<string | null>(null);
   const [termsOpen, setTermsOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -83,7 +82,6 @@ export default function Storefront({
     fop: profile?.fop ?? "",
     payment_method: (profile?.payment_method ?? "") as "" | "cash" | "cashless",
     phone: profile?.phone ?? "",
-    email: "",
     address: profile?.address ?? "",
     notes: "",
   });
@@ -109,10 +107,13 @@ export default function Storefront({
   const promoItems = useMemo(
     () =>
       promo.active
-        ? categories.flatMap((cat) => cat.items.filter((i) => i.promo && !i.copyFromOtherCategory).map((item) => ({ category: cat.name, item })))
+        ? categories.flatMap((cat) => cat.items.filter((i) => i.promo && !i.copyFromOtherCategory && !i.variantOf).map((item) => ({ category: cat.name, item })))
         : [],
     [categories, promo]
   );
+
+  // A category holding only festive versions (listed through their classic cards) has nothing of its own to show.
+  const listedCategories = useMemo(() => categories.filter((c) => c.items.some((i) => !i.variantOf)), [categories]);
 
   const itemById = useMemo(() => {
     const map = new Map<string, { item: StoreItem; category: string }>();
@@ -235,24 +236,23 @@ export default function Storefront({
       });
       return;
     }
-    toast({
-      title: "Замовлення прийнято",
-      description: sampleMode
-        ? "Демо-режим: замовлення не збережено."
-        : "Ми звʼяжемось з вами найближчим часом для підтвердження.",
-    });
+    if (sampleMode) toast({ title: "Демо-режим", description: "Замовлення не збережено." });
     setCart({});
     setForm((f) => ({ ...f, notes: "" }));
     setCheckoutOpen(false);
-    if (result.botLink) setOwnBotLink(result.botLink);
-    if (telegram) setPlacedOpen(true);
+    setPlacedOpen(true);
   };
 
-  const renderItem = (item: StoreItem, keyPrefix = "") => {
+  const renderItem = (base: StoreItem, keyPrefix = "") => {
+    // «Класичний / Святковий»: the card shows either version, each its own item (price, photo, quantity).
+    const festiveShown = Boolean(base.festive) && decor[base.id] === "festive";
+    const item = festiveShown && base.festive ? base.festive : base;
+    const other = base.festive ? (festiveShown ? base : base.festive) : null;
+    const otherQty = other ? cart[other.id] ?? 0 : 0;
     const qty = cart[item.id] ?? 0;
     return (
       <li
-        key={keyPrefix + item.id}
+        key={keyPrefix + base.id}
         className="flex flex-row sm:flex-col gap-3 sm:gap-0 border-b border-border pb-4 sm:border-0 sm:pb-0"
       >
         <div className="relative order-2 sm:order-none w-24 h-24 sm:w-full sm:h-auto sm:aspect-[4/3] flex-shrink-0 bg-secondary/40 overflow-hidden flex items-center justify-center">
@@ -264,15 +264,15 @@ export default function Storefront({
               Peremoga
             </span>
           )}
-          <div className="absolute top-1 left-1 sm:top-2 sm:left-2 flex flex-col items-start gap-1">
+          <div className="absolute top-1 left-1 sm:top-2 sm:left-2 flex flex-col items-start gap-1 max-w-[72%] sm:max-w-[calc(100%-1rem)]">
             {item.promo && (
-              <span className="bg-destructive text-destructive-foreground font-body uppercase tracking-[0.2em] text-[8px] sm:text-[9px] px-1.5 py-0.5 sm:px-2 sm:py-1">
+              <span className="bg-destructive text-destructive-foreground font-body uppercase tracking-[0.05em] sm:tracking-[0.2em] text-[7px] sm:text-[9px] leading-tight px-1 py-0.5 sm:px-2 sm:py-1">
                 {item.promo}
               </span>
             )}
             {item.badge && (
               <span
-                className={`font-body uppercase tracking-[0.2em] text-[8px] sm:text-[9px] px-1.5 py-0.5 sm:px-2 sm:py-1 ${
+                className={`font-body uppercase tracking-[0.05em] sm:tracking-[0.2em] text-[7px] sm:text-[9px] leading-tight px-1 py-0.5 sm:px-2 sm:py-1 ${
                   item.badge === "NEW"
                     ? "bg-destructive text-destructive-foreground"
                     : "bg-primary text-primary-foreground"
@@ -291,6 +291,31 @@ export default function Storefront({
         </div>
 
         <div className="order-1 sm:order-none flex-1 min-w-0 flex flex-col">
+          {base.festive && (
+            <div className="sm:mt-3 -mb-1 sm:mb-0">
+              <div role="group" aria-label="Декор" className="inline-flex border border-border">
+                {(["classic", "festive"] as const).map((v) => {
+                  const active = (v === "festive") === festiveShown;
+                  return (
+                    <button
+                      key={v}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setDecor((prev) => ({ ...prev, [base.id]: v }))}
+                      className={`font-body uppercase tracking-[0.2em] text-[9px] px-2.5 py-1 transition-colors ${active ? "bg-foreground text-background" : "hover:bg-secondary"}`}
+                    >
+                      {v === "classic" ? "Класичний" : "Святковий"}
+                    </button>
+                  );
+                })}
+              </div>
+              {other && otherQty > 0 && (
+                <span className="ml-2 font-mono text-[10px] text-muted-foreground">
+                  {festiveShown ? "Класичний" : "Святковий"} у кошику: {otherQty}
+                </span>
+              )}
+            </div>
+          )}
           <div className="sm:mt-3 flex items-start justify-between gap-3">
             <h3 className="font-display-black uppercase text-sm leading-tight">{item.name}</h3>
             <span className="font-mono text-sm whitespace-nowrap">
@@ -389,7 +414,7 @@ export default function Storefront({
                     Акції · {promo.title}
                   </button>
                 )}
-                {categories.map((cat) => (
+                {listedCategories.map((cat) => (
                   <button
                     key={cat.id}
                     type="button"
@@ -476,7 +501,7 @@ export default function Storefront({
             )}
           </section>
         )}
-        {categories.map((cat) => {
+        {listedCategories.map((cat) => {
           const status = groupStatus.get(cat.id)!;
           return (
             <section key={cat.id} id={slugify(cat.name)} className="scroll-mt-24">
@@ -497,7 +522,7 @@ export default function Storefront({
                 )}
               </div>
               <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-6 sm:gap-y-10">
-                {cat.items.map((item) => renderItem(item))}
+                {cat.items.filter((i) => !i.variantOf).map((item) => renderItem(item))}
               </ul>
             </section>
           );
@@ -552,31 +577,19 @@ export default function Storefront({
         </Dialog>
       )}
 
-      {telegram && (
-        <Dialog open={placedOpen} onOpenChange={setPlacedOpen}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle className="font-display-black uppercase text-lg">Дякуємо, замовлення прийнято</DialogTitle>
-              <DialogDescription className="font-body text-sm text-muted-foreground">
-                {telegram.linked
-                  ? "Підтвердження замовлення вже надіслали вам у Telegram. Якщо треба щось змінити чи додати — просто напишіть нам там."
-                  : "Хочете отримати підтвердження в Telegram і мати швидкий зв'язок із нами? Натисніть кнопку нижче — бот одразу надішле деталі замовлення, а будь-які питання чи зміни можна написати там же."}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex flex-col gap-2 pt-2">
-              <Button asChild className="gap-2">
-                <a href={ownBotLink ?? telegram.link} target="_blank" rel="noopener noreferrer">
-                  <Send className="h-4 w-4" />
-                  {telegram.linked ? "Відкрити чат у Telegram" : "Отримати підтвердження в Telegram"}
-                </a>
-              </Button>
-              <Button type="button" variant="ghost" onClick={() => setPlacedOpen(false)}>
-                Закрити
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
+      <Dialog open={placedOpen} onOpenChange={setPlacedOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display-black uppercase text-lg">Дякуємо за замовлення!</DialogTitle>
+            <DialogDescription className="font-body text-sm text-muted-foreground">
+              Доставка буде здійснена згідно з графіком.
+            </DialogDescription>
+          </DialogHeader>
+          <Button type="button" onClick={() => setPlacedOpen(false)}>
+            Закрити
+          </Button>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={checkoutOpen} onOpenChange={setCheckoutOpen}>
         <DialogContent className="max-w-lg">
@@ -669,30 +682,17 @@ export default function Storefront({
               />
               {errors.fop && <p className="text-xs text-destructive mt-1">{errors.fop}</p>}
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <Label htmlFor="phone">Телефон *</Label>
-                <Input
-                  id="phone"
-                  type="tel"
-                  value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  maxLength={40}
-                  required
-                />
-                {errors.phone && <p className="text-xs text-destructive mt-1">{errors.phone}</p>}
-              </div>
-              <div>
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  maxLength={255}
-                />
-                {errors.email && <p className="text-xs text-destructive mt-1">{errors.email}</p>}
-              </div>
+            <div>
+              <Label htmlFor="phone">Телефон *</Label>
+              <Input
+                id="phone"
+                type="tel"
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                maxLength={40}
+                required
+              />
+              {errors.phone && <p className="text-xs text-destructive mt-1">{errors.phone}</p>}
             </div>
             <div>
               <Label htmlFor="address">Адреса доставки *</Label>

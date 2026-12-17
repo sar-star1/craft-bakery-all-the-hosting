@@ -193,6 +193,8 @@ export interface MenuItem {
   show_in_new?: boolean;
   // Position among the «Новинки» entries when this item is shown there as a copy (null = not placed yet, goes last).
   new_sort_order?: number | null;
+  // The «святковий» (festive decor) version of this item: another menu item, offered on this card as a choice.
+  festive_item_id?: string | null;
   sort_order: number;
   created_at: string;
   updated_at: string;

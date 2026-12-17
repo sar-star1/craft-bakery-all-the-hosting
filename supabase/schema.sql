@@ -104,6 +104,7 @@ create table menu_items (
   photo_url text,                         -- public URL, either in `menu-photos` or hotlinked
   is_active boolean not null default true, -- hide without deleting
   show_in_new boolean not null default false, -- also shown in the «Новинки» section, while staying in its own category
+  festive_item_id uuid references menu_items(id) on delete set null, -- the «святковий» version of this item (its own item with its own price and photo); the website offers Класичний/Святковий on this card
   new_sort_order integer,                  -- place among the «Новинки» entries when shown there as a copy (null = last)
   sort_order integer not null default 0,
   created_at timestamptz default now(),

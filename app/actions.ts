@@ -258,6 +258,7 @@ export async function saveMenuItem(
   const photoFile = formData.get("photo") as File | null;
   const existingPhotoUrl = String(formData.get("existing_photo_url") ?? "").trim() || null;
 
+  const festiveId = String(formData.get("festive_item_id") ?? "").trim() || null;
   const price = Number(priceRaw);
   if (!nameUk || !categoryId || !priceRaw || Number.isNaN(price)) {
     return { error: "formError" };
@@ -295,6 +296,7 @@ export async function saveMenuItem(
     photo_url: photoUrl,
     is_active: isActive,
     show_in_new: formData.get("show_in_new") === "on",
+    festive_item_id: festiveId && festiveId !== id ? festiveId : null,
     // Un-flagging forgets the place in «Новинки»; a newly flagged item starts at the end.
     ...(formData.get("show_in_new") === "on" ? {} : { new_sort_order: null }),
   };

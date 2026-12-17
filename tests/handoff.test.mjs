@@ -94,7 +94,7 @@ const made = tables.clients.find((c) => c.id !== CL);
 check("…made from the form (name, ФОП, address, phone, source)", made?.business_name === "Кав'ярня Ліра" && made.fop === "ФОП Лис Т. М." && made.delivery_address === "вул. Садова 5" && made.phone === "+380501110000" && made.source === "website_form", JSON.stringify(made));
 check("…the order is attached to it and waits for a person's look", tables.orders[0].client_id === made?.id && tables.orders[0].status === "pending_review", JSON.stringify(tables.orders[0]));
 check("…the client moved to «first order»", made?.pipeline_stage === "first_order", String(made?.pipeline_stage));
-check("…the thank-you screen gets THEIR personal bot link, so the Telegram tap joins this card", res.botLink === `https://t.me/PeremogaBot?start=m_${made?.id.replace(/-/g, "")}` || res.botLink?.endsWith(`start=m_${made?.id.replace(/-/g, "")}`), String(res.botLink));
+check("…the thank-you screen is plain: no personal Telegram link is handed out any more", !res.botLink, String(res.botLink));
 check("…the group alert says it is a new client", tg.some((c) => c.method === "sendMessage" && String(c.body.chat_id) === "-1001" && /новий клієнт/.test(c.body.text ?? "")));
 
 reset("777");
