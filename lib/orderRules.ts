@@ -6,8 +6,10 @@ export interface OrderingRules {
   min_order_total: number;
   /** Items total from which delivery is free. */
   free_delivery_from: number;
-  /** Delivery fee below that total. */
+  /** Delivery fee below that total (Kyiv right bank and everywhere else). */
   delivery_fee: number;
+  /** The same fee for the Kyiv left bank. */
+  delivery_fee_left_bank: number;
   /**
    * Minutes after the order summary is sent with no answer at which the order is
    * placed anyway (Telegram doesn't tell a bot whether a message was read, so
@@ -23,8 +25,9 @@ export interface OrderingRules {
 
 export const DEFAULT_ORDERING_RULES: OrderingRules = {
   min_order_total: 1000,
-  free_delivery_from: 2000,
+  free_delivery_from: 2200,
   delivery_fee: 250,
+  delivery_fee_left_bank: 300,
   auto_confirm_minutes: 30,
   reply_delay_seconds: 30,
 };
@@ -38,6 +41,15 @@ export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
   cashless: "Безготівка",
 };
 
-export function deliveryFor(goodsTotal: number, rules: OrderingRules): number {
-  return goodsTotal >= rules.free_delivery_from ? 0 : rules.delivery_fee;
+// Where the order goes: the fee differs between the Kyiv banks. «other» = Irpin, Bucha, Bilohorodka, Troieshchyna.
+export type DeliveryZone = "right" | "left" | "other";
+export const DELIVERY_ZONE_LABEL: Record<DeliveryZone, string> = {
+  right: "Правий берег Києва",
+  left: "Лівий берег Києва",
+  other: "Ірпінь, Буча, Білогородка, Троєщина",
+};
+
+export function deliveryFor(goodsTotal: number, rules: OrderingRules, zone?: DeliveryZone | ""): number {
+  if (goodsTotal >= rules.free_delivery_from) return 0;
+  return zone === "left" ? rules.delivery_fee_left_bank : rules.delivery_fee;
 }

@@ -121,6 +121,7 @@ export async function saveOrderingRules(rules: OrderingRules): Promise<SetupActi
     min_order_total: clean(rules.min_order_total),
     free_delivery_from: clean(rules.free_delivery_from),
     delivery_fee: clean(rules.delivery_fee),
+    delivery_fee_left_bank: clean(rules.delivery_fee_left_bank),
     auto_confirm_minutes: clean(rules.auto_confirm_minutes),
     reply_delay_seconds: clean(rules.reply_delay_seconds),
   };
