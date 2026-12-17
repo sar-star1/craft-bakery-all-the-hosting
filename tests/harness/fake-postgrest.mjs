@@ -92,6 +92,12 @@ export function stubTelegram() {
   const calls = [];
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
+    if (String(url).startsWith("https://nominatim.openstreetmap.org/")) {
+      // Geocoder stub: «Лівий» in the query → a left-bank district, «Ірпінь» → outside Kyiv, otherwise the right bank.
+      const q = decodeURIComponent(String(url));
+      const address = /Лівий/.test(q) ? { borough: "Дарницький район", city: "Київ", country_code: "ua" } : /Ірпінь/.test(q) ? { town: "Ірпінь", state: "Київська область", country_code: "ua" } : /Нікуди/.test(q) ? undefined : { borough: "Шевченківський район", city: "Київ", country_code: "ua" };
+      return new Response(JSON.stringify(address ? [{ address }] : []), { headers: { "Content-Type": "application/json" } });
+    }
     if (String(url).startsWith("https://api.telegram.org/")) {
       calls.push({ method: String(url).split("/").pop(), body: JSON.parse(init.body) });
       return new Response(JSON.stringify({ ok: true, result: { message_id: 900 + calls.length } }), { headers: { "Content-Type": "application/json" } });

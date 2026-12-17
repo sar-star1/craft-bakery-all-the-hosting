@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { refTokenToClientId } from "@/lib/clientToken";
 import { createSupabaseServerClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { resolveDeliveryZone, type ZoneResult } from "@/lib/deliveryZone";
 import { confirmSiteOrderInTelegram } from "@/lib/siteOrderNotice";
 import { announceNewOrder, markClientOrdered, priceOrderLines, resolveWebsiteClient, saveClientProfile } from "@/lib/orders";
 
@@ -15,8 +16,6 @@ const orderSchema = z.object({
   phone: z.string().trim().min(5).max(40).regex(/^[+\d\s()-]+$/),
   email: z.string().trim().email().max(255).optional().or(z.literal("")),
   address: z.string().trim().min(3).max(500),
-  // Where it goes (the delivery fee differs between the Kyiv banks); a page opened before this existed sends nothing.
-  delivery_zone: z.enum(["right", "left", "other"]).optional(),
   notes: z.string().trim().max(1000).optional(),
   lines: z
     .array(z.object({ item_id: z.string().uuid(), qty: z.number().int().min(1).max(10000) }))
@@ -25,6 +24,13 @@ const orderSchema = z.object({
 });
 
 export type SubmitOrderInput = z.input<typeof orderSchema>;
+// What the delivery to this address costs, for the order form to show before the order is sent.
+export async function quoteDeliveryZone(address: string): Promise<ZoneResult> {
+  const text = String(address ?? "").slice(0, 300);
+  if (text.trim().length < 4) return { zone: null, note: null };
+  return resolveDeliveryZone(text).catch(() => ({ zone: null, note: null }));
+}
+
 export type SubmitOrderResult = { ok: true } | { ok: false; error: string; issues?: string[] };
 
 // Prices are always re-read from menu_items here — the browser only ever
@@ -37,7 +43,9 @@ export async function submitWebsiteOrder(input: SubmitOrderInput): Promise<Submi
   if (!isSupabaseConfigured()) return { ok: false, error: "not_configured" };
   const supabase = createSupabaseServerClient();
 
-  const priced = await priceOrderLines(supabase, data.lines.map((l) => ({ item_id: l.item_id, qty: l.qty })), data.delivery_zone);
+  // The delivery fee depends on the bank of Kyiv, which is worked out from the address — never taken from the browser.
+  const zone = await resolveDeliveryZone(data.address).catch((): ZoneResult => ({ zone: null, note: null }));
+  const priced = await priceOrderLines(supabase, data.lines.map((l) => ({ item_id: l.item_id, qty: l.qty })), zone.zone ?? undefined);
   if (!priced.ok) return { ok: false, error: priced.error, issues: priced.issues };
   const { lines, total, delivery_fee, grand_total } = priced;
 
@@ -71,9 +79,11 @@ export async function submitWebsiteOrder(input: SubmitOrderInput): Promise<Submi
     }
   }
   // An order from a known client's personal link goes straight to "new"; anything else waits for a human look.
-  const needsReview = how !== "link";
+  const needsReview = how !== "link" || zone.zone === null;
   const reviewReason =
-    how === "created"
+    zone.zone === null
+      ? "район доставки за адресою не визначено — перевірте адресу (зараз доставка пораховано як для правого берега, 250 грн; лівий берег — 300 грн)."
+      : how === "created"
       ? "новий клієнт — ми створили для нього картку з даних форми."
       : how === "phone"
         ? "клієнта знайдено за номером телефону (без персонального посилання) — перевірте, що це він."
@@ -95,7 +105,7 @@ export async function submitWebsiteOrder(input: SubmitOrderInput): Promise<Submi
       fop: data.fop,
       payment_method: data.payment_method,
       address: data.address,
-      delivery_zone: data.delivery_zone,
+      delivery_zone: zone.zone ?? "unknown",
       email: data.email || undefined,
       phone: data.phone,
       delivery_fee,

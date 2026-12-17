@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { Info, Minus, Plus, Send, ShoppingCart, Snowflake, Tag, X } from "lucide-react";
-import { submitWebsiteOrder } from "@/app/order-actions";
-import { DELIVERY_ZONE_LABEL, deliveryFor, type DeliveryZone, type OrderingRules } from "@/lib/orderRules";
+import { quoteDeliveryZone, submitWebsiteOrder } from "@/app/order-actions";
+import { deliveryFor, type DeliveryZone, type OrderingRules } from "@/lib/orderRules";
 import { formatUAH, type StoreData, type StoreItem } from "@/lib/storefront";
 import { toast } from "./use-toast";
 import { Toaster } from "./ui/toaster";
@@ -36,7 +36,6 @@ const checkoutSchema = z.object({
     .max(40)
     .regex(/^[+\d\s()-]+$/, "Некоректний телефон"),
   address: z.string().trim().min(3, "Вкажіть адресу доставки").max(500),
-  delivery_zone: z.enum(["right", "left", "other"], { message: "Оберіть, куди доставляти" }),
   notes: z.string().trim().max(1000).optional(),
 });
 
@@ -86,10 +85,26 @@ export default function Storefront({
     payment_method: (profile?.payment_method ?? "") as "" | "cash" | "cashless",
     phone: profile?.phone ?? "",
     address: profile?.address ?? "",
-    delivery_zone: "" as "" | DeliveryZone,
     notes: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // The delivery fee depends on the bank of Kyiv: the server works it out from the address (never asked of the customer).
+  const [zone, setZone] = useState<{ zone: DeliveryZone | null; note: string | null; checked: string }>({ zone: null, note: null, checked: "" });
+  const lookupZone = async (address: string) => {
+    const text = address.trim();
+    if (text.length < 4 || text === zone.checked) return;
+    try {
+      const r = await quoteDeliveryZone(text);
+      setZone({ zone: r.zone, note: r.note, checked: text });
+    } catch {
+      setZone({ zone: null, note: null, checked: text });
+    }
+  };
+  // A saved address (from an earlier order) is looked up as soon as the form opens.
+  useEffect(() => {
+    if (checkoutOpen && form.address) void lookupZone(form.address);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checkoutOpen]);
 
   // Radix portals (dialogs, sheets, toasts) render on <body>, outside the
   // page wrapper — the theme's CSS variables are scoped to `.storefront`,
@@ -148,7 +163,7 @@ export default function Storefront({
 
   const totalUah = cartLines.reduce((s, l) => s + l.subtotal, 0);
   const totalUnits = cartLines.reduce((s, l) => s + l.qty, 0);
-  const deliveryFee = cartLines.length > 0 ? deliveryFor(totalUah, rules, form.delivery_zone) : 0;
+  const deliveryFee = cartLines.length > 0 ? deliveryFor(totalUah, rules, zone.zone ?? undefined) : 0;
   const toFreeDelivery = deliveryFee > 0 ? rules.free_delivery_from - totalUah : 0;
   const payTotal = totalUah + deliveryFee;
 
@@ -674,6 +689,9 @@ export default function Storefront({
                 <span>{deliveryFee === 0 ? "безкоштовно" : formatUAH(deliveryFee)}</span>
               </div>
             )}
+            {cartLines.length > 0 && zone.note && deliveryFee > 0 && (
+              <p className="text-[11px] text-muted-foreground -mt-1">За адресою: {zone.note}</p>
+            )}
             {toFreeDelivery > 0 && (
               <p className="text-[11px] text-primary">
                 Додайте товарів ще на {formatUAH(toFreeDelivery)} — і доставка буде безкоштовною.
@@ -731,31 +749,11 @@ export default function Storefront({
                 id="address"
                 value={form.address}
                 onChange={(e) => setForm({ ...form, address: e.target.value })}
+                onBlur={(e) => void lookupZone(e.target.value)}
                 maxLength={500}
                 required
               />
               {errors.address && <p className="text-xs text-destructive mt-1">{errors.address}</p>}
-            </div>
-            <div>
-              <Label>Куди доставляти *</Label>
-              <div className="flex flex-col gap-1.5 mt-1.5">
-                {(["right", "left", "other"] as const).map((zone) => (
-                  <label key={zone} className="flex items-center gap-2 text-sm cursor-pointer">
-                    <input
-                      type="radio"
-                      name="delivery_zone"
-                      value={zone}
-                      checked={form.delivery_zone === zone}
-                      onChange={() => setForm({ ...form, delivery_zone: zone })}
-                    />
-                    {DELIVERY_ZONE_LABEL[zone]}
-                    <span className="text-muted-foreground font-mono text-xs">
-                      · {formatUAH(deliveryFor(0, rules, zone))}
-                    </span>
-                  </label>
-                ))}
-              </div>
-              {errors.delivery_zone && <p className="text-xs text-destructive mt-1">{errors.delivery_zone}</p>}
             </div>
             <div>
               <Label>Вид оплати *</Label>
