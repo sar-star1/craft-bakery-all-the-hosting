@@ -1,3 +1,10 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Dashboard on a phone: the fixed top bar (components/Sidebar.tsx) must not cover the page. */
+@media (max-width: 767px) {
+  body:has(.mobile-nav-bar) main {
+    padding-top: 4.25rem;
+  }
+}

@@ -129,7 +129,7 @@ export default function MenuManager({
 
             return (
               <section key={category.id}>
-                <div className="flex items-start justify-between gap-3 mb-2">
+                <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 mb-2">
                   <div>
                     <h2 className="font-serif text-lg">{categoryName}</h2>
                     <p className="text-[12px] text-stone-400">
@@ -137,7 +137,7 @@ export default function MenuManager({
                       {categoryNote ? ` · ${categoryNote}` : ""}
                     </p>
                   </div>
-                  <div className="flex gap-1 shrink-0">
+                  <div className="flex gap-1 items-center flex-wrap">
                     <ArrowButtons
                       onUp={() => moveCategory(category.id, -1)}
                       onDown={() => moveCategory(category.id, 1)}
@@ -147,13 +147,13 @@ export default function MenuManager({
                     />
                     <button
                       onClick={() => setEditingCategory(category)}
-                      className="text-[12px] text-stone-500 hover:text-stone-900 px-2 py-1"
+                      className="text-[13px] sm:text-[12px] text-stone-500 hover:text-stone-900 px-1.5 py-2 sm:px-2 sm:py-1"
                     >
                       {t.editCategory}
                     </button>
                     <button
                       onClick={() => handleDeleteCategory(category.id)}
-                      className="text-[12px] text-red-500 hover:text-red-700 px-2 py-1"
+                      className="text-[13px] sm:text-[12px] text-red-500 hover:text-red-700 px-1.5 py-2 sm:px-2 sm:py-1"
                     >
                       {t.deleteCategory}
                     </button>
@@ -172,7 +172,7 @@ export default function MenuManager({
                       return (
                         <div
                           key={item.id}
-                          className="bg-white rounded-md border border-stone-200 p-3 flex items-center gap-3"
+                          className="bg-white rounded-md border border-stone-200 p-3 flex flex-wrap items-center gap-x-3 gap-y-2"
                         >
                           {item.photo_url ? (
                             // eslint-disable-next-line @next/next/no-img-element
@@ -184,7 +184,7 @@ export default function MenuManager({
                           ) : (
                             <div className="w-12 h-12 rounded shrink-0 bg-stone-100" />
                           )}
-                          <div className="min-w-0 flex-1">
+                          <div className="min-w-0 flex-1 basis-32">
                             <div className="flex items-center gap-2 flex-wrap">
                               <p className="text-sm text-stone-800 font-medium truncate">{name}</p>
                               {item.weight && (
@@ -241,7 +241,7 @@ export default function MenuManager({
                             )}
                             <p className="text-sm font-medium text-stone-700">{formatMoney(item.price)}</p>
                           </div>
-                          <div className="flex gap-1 shrink-0 items-center">
+                          <div className="flex gap-1 items-center flex-wrap w-full justify-end border-t border-stone-100 pt-2 sm:w-auto sm:border-0 sm:pt-0 sm:shrink-0">
                             <ArrowButtons
                               onUp={() => moveItem(item.id, -1, isNewCat)}
                               onDown={() => moveItem(item.id, 1, isNewCat)}
@@ -253,21 +253,21 @@ export default function MenuManager({
                               <button
                                 onClick={() => setEditingItem({ item, categoryId: item.category_id, copy: true })}
                                 title={lang === "uk" ? "Створити копію цього товару" : "Duplicate this item"}
-                                className="text-[12px] text-stone-500 hover:text-stone-900 px-2 py-1"
+                                className="text-[13px] sm:text-[12px] text-stone-500 hover:text-stone-900 px-1.5 py-2 sm:px-2 sm:py-1"
                               >
                                 {lang === "uk" ? "Копіювати" : "Copy"}
                               </button>
                             )}
                             <button
                               onClick={() => setEditingItem({ item, categoryId: item.category_id })}
-                              className="text-[12px] text-stone-500 hover:text-stone-900 px-2 py-1"
+                              className="text-[13px] sm:text-[12px] text-stone-500 hover:text-stone-900 px-1.5 py-2 sm:px-2 sm:py-1"
                             >
                               {t.editItem}
                             </button>
                             {!isCopy && (
                               <button
                                 onClick={() => handleDeleteItem(item.id)}
-                                className="text-[12px] text-red-500 hover:text-red-700 px-2 py-1"
+                                className="text-[13px] sm:text-[12px] text-red-500 hover:text-red-700 px-1.5 py-2 sm:px-2 sm:py-1"
                               >
                                 {t.deleteItem}
                               </button>
@@ -281,7 +281,7 @@ export default function MenuManager({
 
                 <button
                   onClick={() => setEditingItem({ item: null, categoryId: category.id })}
-                  className="text-[13px] text-stone-500 hover:text-stone-900"
+                  className="text-[14px] sm:text-[13px] text-stone-500 hover:text-stone-900 py-2"
                 >
                   {t.addItemToCategory}
                 </button>
@@ -322,7 +322,7 @@ export default function MenuManager({
 
 // ▲▼ to change the order of an item in its category, or of a category on the menu.
 function ArrowButtons({ onUp, onDown, first, last, lang }: { onUp: () => void; onDown: () => void; first: boolean; last: boolean; lang: Lang }) {
-  const cls = "w-6 h-6 rounded border border-stone-200 text-stone-500 hover:bg-stone-50 disabled:opacity-25 disabled:cursor-default text-[11px] leading-none";
+  const cls = "w-8 h-8 sm:w-6 sm:h-6 rounded border border-stone-200 text-stone-500 hover:bg-stone-50 disabled:opacity-25 disabled:cursor-default text-[11px] leading-none";
   return (
     <span className="flex gap-1 mr-1">
       <button type="button" onClick={onUp} disabled={first} className={cls} title={lang === "uk" ? "Вище" : "Move up"} aria-label={lang === "uk" ? "Перемістити вище" : "Move up"}>

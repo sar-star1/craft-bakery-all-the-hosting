@@ -159,7 +159,7 @@ export default function MenuItemForm({
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-[12px] text-stone-500 block mb-1">{t.fItemNameUk}</label>
               <input
@@ -197,7 +197,7 @@ export default function MenuItemForm({
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-3">
             <div>
               <label className="text-[12px] text-stone-500 block mb-1">{t.fItemPrice}</label>
               <input

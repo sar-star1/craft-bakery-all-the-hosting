@@ -35,7 +35,6 @@ const checkoutSchema = z.object({
     .min(5, "Вкажіть телефон")
     .max(40)
     .regex(/^[+\d\s()-]+$/, "Некоректний телефон"),
-  email: z.string().trim().email("Некоректний email").max(255).optional().or(z.literal("")),
   address: z.string().trim().min(3, "Вкажіть адресу доставки").max(500),
   notes: z.string().trim().max(1000).optional(),
 });
@@ -75,8 +74,6 @@ export default function Storefront({
   const [decor, setDecor] = useState<Record<string, "classic" | "festive">>({});
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [placedOpen, setPlacedOpen] = useState(false);
-  // After an order from a visitor we didn't know, the card made for them has its own start link.
-  const [ownBotLink, setOwnBotLink] = useState<string | null>(null);
   const [termsOpen, setTermsOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -85,7 +82,6 @@ export default function Storefront({
     fop: profile?.fop ?? "",
     payment_method: (profile?.payment_method ?? "") as "" | "cash" | "cashless",
     phone: profile?.phone ?? "",
-    email: "",
     address: profile?.address ?? "",
     notes: "",
   });
@@ -240,17 +236,11 @@ export default function Storefront({
       });
       return;
     }
-    toast({
-      title: "Замовлення прийнято",
-      description: sampleMode
-        ? "Демо-режим: замовлення не збережено."
-        : "Ми звʼяжемось з вами найближчим часом для підтвердження.",
-    });
+    if (sampleMode) toast({ title: "Демо-режим", description: "Замовлення не збережено." });
     setCart({});
     setForm((f) => ({ ...f, notes: "" }));
     setCheckoutOpen(false);
-    if (result.botLink) setOwnBotLink(result.botLink);
-    if (telegram) setPlacedOpen(true);
+    setPlacedOpen(true);
   };
 
   const renderItem = (base: StoreItem, keyPrefix = "") => {
@@ -274,15 +264,15 @@ export default function Storefront({
               Peremoga
             </span>
           )}
-          <div className="absolute top-1 left-1 sm:top-2 sm:left-2 flex flex-col items-start gap-1">
+          <div className="absolute top-1 left-1 sm:top-2 sm:left-2 flex flex-col items-start gap-1 max-w-[72%] sm:max-w-[calc(100%-1rem)]">
             {item.promo && (
-              <span className="bg-destructive text-destructive-foreground font-body uppercase tracking-[0.2em] text-[8px] sm:text-[9px] px-1.5 py-0.5 sm:px-2 sm:py-1">
+              <span className="bg-destructive text-destructive-foreground font-body uppercase tracking-[0.05em] sm:tracking-[0.2em] text-[7px] sm:text-[9px] leading-tight px-1 py-0.5 sm:px-2 sm:py-1">
                 {item.promo}
               </span>
             )}
             {item.badge && (
               <span
-                className={`font-body uppercase tracking-[0.2em] text-[8px] sm:text-[9px] px-1.5 py-0.5 sm:px-2 sm:py-1 ${
+                className={`font-body uppercase tracking-[0.05em] sm:tracking-[0.2em] text-[7px] sm:text-[9px] leading-tight px-1 py-0.5 sm:px-2 sm:py-1 ${
                   item.badge === "NEW"
                     ? "bg-destructive text-destructive-foreground"
                     : "bg-primary text-primary-foreground"
@@ -587,31 +577,19 @@ export default function Storefront({
         </Dialog>
       )}
 
-      {telegram && (
-        <Dialog open={placedOpen} onOpenChange={setPlacedOpen}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle className="font-display-black uppercase text-lg">Дякуємо, замовлення прийнято</DialogTitle>
-              <DialogDescription className="font-body text-sm text-muted-foreground">
-                {telegram.linked
-                  ? "Підтвердження замовлення вже надіслали вам у Telegram. Якщо треба щось змінити чи додати — просто напишіть нам там."
-                  : "Хочете отримати підтвердження в Telegram і мати швидкий зв'язок із нами? Натисніть кнопку нижче — бот одразу надішле деталі замовлення, а будь-які питання чи зміни можна написати там же."}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex flex-col gap-2 pt-2">
-              <Button asChild className="gap-2">
-                <a href={ownBotLink ?? telegram.link} target="_blank" rel="noopener noreferrer">
-                  <Send className="h-4 w-4" />
-                  {telegram.linked ? "Відкрити чат у Telegram" : "Отримати підтвердження в Telegram"}
-                </a>
-              </Button>
-              <Button type="button" variant="ghost" onClick={() => setPlacedOpen(false)}>
-                Закрити
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
+      <Dialog open={placedOpen} onOpenChange={setPlacedOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display-black uppercase text-lg">Дякуємо за замовлення!</DialogTitle>
+            <DialogDescription className="font-body text-sm text-muted-foreground">
+              Доставка буде здійснена згідно з графіком.
+            </DialogDescription>
+          </DialogHeader>
+          <Button type="button" onClick={() => setPlacedOpen(false)}>
+            Закрити
+          </Button>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={checkoutOpen} onOpenChange={setCheckoutOpen}>
         <DialogContent className="max-w-lg">
@@ -704,30 +682,17 @@ export default function Storefront({
               />
               {errors.fop && <p className="text-xs text-destructive mt-1">{errors.fop}</p>}
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <Label htmlFor="phone">Телефон *</Label>
-                <Input
-                  id="phone"
-                  type="tel"
-                  value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  maxLength={40}
-                  required
-                />
-                {errors.phone && <p className="text-xs text-destructive mt-1">{errors.phone}</p>}
-              </div>
-              <div>
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  maxLength={255}
-                />
-                {errors.email && <p className="text-xs text-destructive mt-1">{errors.email}</p>}
-              </div>
+            <div>
+              <Label htmlFor="phone">Телефон *</Label>
+              <Input
+                id="phone"
+                type="tel"
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                maxLength={40}
+                required
+              />
+              {errors.phone && <p className="text-xs text-destructive mt-1">{errors.phone}</p>}
             </div>
             <div>
               <Label htmlFor="address">Адреса доставки *</Label>
