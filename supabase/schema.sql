@@ -322,3 +322,15 @@ create table relayed_messages (
   created_at timestamptz default now()
 );
 alter table relayed_messages enable row level security;
+
+-- Dashboard sign-in attempts, for the guessing limits in app/auth-actions.ts.
+-- Only the dashboard's server (service role) reads or writes it.
+create table if not exists login_attempts (
+  id bigserial primary key,
+  ip text not null,
+  ok boolean not null,
+  at timestamptz not null default now()
+);
+create index if not exists login_attempts_at_idx on login_attempts (at);
+create index if not exists login_attempts_ip_at_idx on login_attempts (ip, at);
+alter table login_attempts enable row level security;
