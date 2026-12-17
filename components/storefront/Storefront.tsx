@@ -255,18 +255,18 @@ export default function Storefront({
     return (
       <li
         key={keyPrefix + base.id}
-        className="flex flex-row sm:flex-col gap-3 sm:gap-0 border-b border-border pb-4 sm:border-0 sm:pb-0"
+        className="flex flex-row sm:flex-col gap-3 sm:gap-0 border-b border-border pb-3 sm:border-0 sm:pb-0"
       >
-        <div className="relative order-2 sm:order-none w-24 h-24 sm:w-full sm:h-auto sm:aspect-[4/3] flex-shrink-0 bg-secondary/40 overflow-hidden flex items-center justify-center">
+        <div className="relative order-2 sm:order-none w-36 sm:w-full aspect-[4/3] self-start flex-shrink-0 bg-secondary/40 overflow-hidden flex items-center justify-center">
           {item.image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={item.image} alt={item.name} loading="lazy" className="w-full h-full object-cover" />
           ) : (
-            <span className="font-display-black uppercase text-[9px] sm:text-xs text-muted-foreground">
+            <span className="font-display-black uppercase text-xs text-muted-foreground">
               Peremoga
             </span>
           )}
-          <div className="absolute top-1 left-1 sm:top-2 sm:left-2 flex flex-col items-start gap-1 max-w-[72%] sm:max-w-[calc(100%-1rem)]">
+          <div className="absolute top-1 left-1 sm:top-2 sm:left-2 flex flex-col items-start gap-1 max-w-[90%] sm:max-w-[calc(100%-1rem)]">
             {item.promo && (
               <span className="bg-destructive text-destructive-foreground font-body uppercase tracking-[0.05em] sm:tracking-[0.2em] text-[7px] sm:text-[9px] leading-tight px-1 py-0.5 sm:px-2 sm:py-1">
                 {item.promo}
@@ -294,7 +294,7 @@ export default function Storefront({
 
         <div className="order-1 sm:order-none flex-1 min-w-0 flex flex-col">
           {base.festive && (
-            <div className="sm:mt-3 -mb-1 sm:mb-0">
+            <div className="mb-1 sm:mt-3 sm:mb-0">
               <div role="group" aria-label="Декор" className="inline-flex border border-border">
                 {(["classic", "festive"] as const).map((v) => {
                   const active = (v === "festive") === festiveShown;
@@ -318,8 +318,8 @@ export default function Storefront({
               )}
             </div>
           )}
-          <div className="sm:mt-3 flex items-start justify-between gap-3">
-            <h3 className="font-display-black uppercase text-sm leading-tight">{item.name}</h3>
+          <div className="sm:mt-3 flex flex-col sm:flex-row items-start sm:justify-between gap-0.5 sm:gap-3">
+            <h3 className="font-display-black uppercase text-[13px] sm:text-sm leading-tight">{item.name}</h3>
             <span className="font-mono text-sm whitespace-nowrap">
               {item.originalPrice !== null && (
                 <span className="line-through text-destructive font-medium bg-destructive/10 px-1.5 py-0.5 rounded mr-2 inline-block">
@@ -351,8 +351,8 @@ export default function Storefront({
             <p className="hidden sm:block font-body text-[10px] text-muted-foreground/80 mt-1">{item.storage}</p>
           )}
 
-          <div className="mt-auto pt-2 sm:pt-4 flex items-center justify-between gap-3">
-            <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+          <div className="mt-auto pt-2 sm:pt-4 flex items-center justify-end sm:justify-between gap-3">
+            <span className="hidden sm:inline font-mono text-[11px] text-muted-foreground tabular-nums">
               {qty > 0 ? `${qty} × ${formatUAH(item.price)} = ${formatUAH(qty * item.price)}` : ""}
             </span>
             <div className="flex items-center gap-2">
@@ -488,10 +488,10 @@ export default function Storefront({
         </button>
       )}
 
-      <main className="container mx-auto px-6 pt-10 space-y-16">
+      <main className="container mx-auto px-6 pt-6 sm:pt-10 space-y-8 sm:space-y-16">
         {promo.active && (
           <section id="cat-akcii" className="scroll-mt-24">
-            <div className="border-b border-foreground pb-3 mb-8">
+            <div className="border-b border-foreground pb-3 mb-4 sm:mb-8">
               <h2 className="font-display-black uppercase text-2xl sm:text-3xl tracking-tight leading-none flex items-center gap-2">
                 <Tag className="h-5 w-5" />
                 Акції · {promo.title}
@@ -501,7 +501,7 @@ export default function Storefront({
               </p>
             </div>
             {promoItems.length > 0 ? (
-              <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-6 sm:gap-y-10">
+              <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-3 sm:gap-y-10">
                 {promoItems.map(({ item }) => renderItem(item, "promo-"))}
               </ul>
             ) : (
@@ -515,7 +515,7 @@ export default function Storefront({
           const status = groupStatus.get(cat.id)!;
           return (
             <section key={cat.id} id={slugify(cat.name)} className="scroll-mt-24">
-              <div className="border-b border-foreground pb-3 mb-8">
+              <div className="border-b border-foreground pb-3 mb-4 sm:mb-8">
                 <h2 className="font-display-black uppercase text-2xl sm:text-3xl tracking-tight leading-none">
                   {cat.name}
                 </h2>
@@ -540,7 +540,7 @@ export default function Storefront({
                   </p>
                 )}
               </div>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-6 sm:gap-y-10">
+              <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-3 sm:gap-y-10">
                 {cat.items.filter((i) => !i.variantOf).map((item) => renderItem(item))}
               </ul>
             </section>
@@ -611,7 +611,7 @@ export default function Storefront({
           <DialogHeader>
             <DialogTitle className="font-display-black uppercase text-lg">Дякуємо за замовлення!</DialogTitle>
             <DialogDescription className="font-body text-sm text-muted-foreground">
-              Доставка буде здійснена згідно з графіком.
+              Доставка буде здійснена згідно з графіком (9:00 - 14:00).
             </DialogDescription>
           </DialogHeader>
           <Button type="button" onClick={() => setPlacedOpen(false)}>
