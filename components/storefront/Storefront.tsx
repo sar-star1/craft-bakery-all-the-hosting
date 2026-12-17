@@ -519,7 +519,12 @@ export default function Storefront({
                 <h2 className="font-display-black uppercase text-2xl sm:text-3xl tracking-tight leading-none">
                   {cat.name}
                 </h2>
-                <p className="font-body text-[10px] uppercase tracking-[0.25em] text-muted-foreground mt-2">
+                {/* On a phone the grey note gives way to the red «У групі…» warning while the minimum is not met. */}
+                <p
+                  className={`font-body text-[10px] uppercase tracking-[0.25em] text-muted-foreground mt-2 ${
+                    status.qty > 0 && !status.ok ? "max-sm:hidden" : ""
+                  }`}
+                >
                   {cat.note ?? `Мінімум ${cat.minOrder} шт. сумарно у групі`}
                 </p>
                 {status.qty > 0 && (
