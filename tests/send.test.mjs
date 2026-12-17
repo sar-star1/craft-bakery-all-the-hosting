@@ -54,7 +54,19 @@ const { announceNewOrder } = await import("../lib/orders.ts");
 await announceNewOrder({ orderId: "o1", origin: "чату", venueName: "Кав'ярня Лагідна", fop: "ФОП Коваленко І. П.", address: "Київ, вул. Хрещатик 10", paymentMethod: "cashless", total: 1974, deliveryFee: 250, summary: "Наполеон ×1, Еклер ×6", needsReview: false, approvalNote: "клієнт підтвердив текстом" });
 const text = tg[0]?.body.text ?? "";
 check("group alert shows назва, ФОП, адреса, оплата", ["Назва: Кав'ярня Лагідна", "ФОП: ФОП Коваленко І. П.", "Адреса: Київ, вул. Хрещатик 10", "Оплата: Безготівка"].every((l) => text.includes(l)), text);
-check("alert shows the total with delivery, how it was approved, and a confirm button", text.includes("1974") && text.includes("з доставкою 250") && /Підтвердження: клієнт підтвердив текстом/.test(text) && tg[0].body.reply_markup.inline_keyboard[0][0].callback_data === "os:o1:new", text);
+check("alert shows how it was approved and a confirm button", /Підтвердження: клієнт підтвердив текстом/.test(text) && tg[0].body.reply_markup.inline_keyboard[0][0].callback_data === "os:o1:new", text);
+check("the team's alert shows no amounts at all", !/₴|грн|1974|250/.test(text), text);
+check("items are listed one per line", text.includes("• Наполеон ×1\n• Еклер ×6"), text);
+
+// a very long order is never cut: it goes out in several messages, the button only on the last
+tg.length = 0;
+const many = Array.from({ length: 400 }, (_, i) => `Позиція з довгою назвою номер ${i + 1}, особлива ×${i + 1}`).join(", ");
+await announceNewOrder({ orderId: "o2", origin: "сайту", venueName: "Велика кав'ярня", total: 99999, deliveryFee: 0, summary: many, needsReview: false });
+const sentTexts = tg.filter((c) => c.method === "sendMessage").map((c) => c.body);
+check("a long order is split into several messages, each within Telegram's limit", sentTexts.length > 1 && sentTexts.every((b) => b.text.length <= 4096), String(sentTexts.length));
+check("every item arrives, none cut off", Array.from({ length: 400 }, (_, i) => i + 1).every((n) => sentTexts.some((b) => b.text.includes(`Позиція з довгою назвою номер ${n}, особлива ×${n}`))));
+check("the confirm button is only on the last message", sentTexts.slice(0, -1).every((b) => !b.reply_markup) && sentTexts.at(-1).reply_markup.inline_keyboard[0][0].callback_data === "os:o2:new");
+tg.length = 0;
 
 const { runTool } = await import("../lib/agent/tools.ts");
 const flags = { humanReviewReasons: [], massOrderFlagged: false, confirmationProposed: false, menuLinkSent: false };

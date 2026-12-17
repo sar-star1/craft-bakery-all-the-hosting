@@ -172,6 +172,32 @@ export async function isStaffChat(chatId: number | string): Promise<boolean> {
   return (await getRouting()).orders_chat_id === id;
 }
 
+// Telegram caps a message at 4096 characters. Cuts a long text into parts that each fit (with room for
+// a status line the confirm button adds later), breaking at line ends so nothing is lost or split mid-word.
+export function splitForTelegram(text: string, max = 3600): string[] {
+  const parts: string[] = [];
+  let cur = "";
+  const push = () => {
+    if (cur.trim()) parts.push(cur.replace(/\s+$/, ""));
+    cur = "";
+  };
+  for (const line of text.split("\n")) {
+    let rest = line;
+    while (rest.length > max) {
+      // a single huge line: break at the last space that fits
+      const at = rest.lastIndexOf(" ", max);
+      const cut = at > max * 0.5 ? at : max;
+      if (cur) push();
+      parts.push(rest.slice(0, cut));
+      rest = rest.slice(cut).trimStart();
+    }
+    if (cur.length + rest.length + 1 > max) push();
+    cur += (cur ? "\n" : "") + rest;
+  }
+  push();
+  return parts.length ? parts : [""];
+}
+
 // Admin notifications (new orders, mass-order flags, new drafts) go to the staff
 // group, distinct from any individual client chat. `kind: "order"` marks order
 // alerts so they can be routed to their own topic/chat; a `threadId` keeps a
