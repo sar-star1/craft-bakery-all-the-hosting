@@ -255,26 +255,26 @@ export default function Storefront({
     return (
       <li
         key={keyPrefix + base.id}
-        className="flex flex-row sm:flex-col gap-3 sm:gap-0 border-b border-border pb-4 sm:border-0 sm:pb-0"
+        className="flex flex-col"
       >
-        <div className="relative order-2 sm:order-none w-24 h-24 sm:w-full sm:h-auto sm:aspect-[4/3] flex-shrink-0 bg-secondary/40 overflow-hidden flex items-center justify-center">
+        <div className="relative w-full aspect-[4/3] flex-shrink-0 bg-secondary/40 overflow-hidden flex items-center justify-center">
           {item.image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={item.image} alt={item.name} loading="lazy" className="w-full h-full object-cover" />
           ) : (
-            <span className="font-display-black uppercase text-[9px] sm:text-xs text-muted-foreground">
+            <span className="font-display-black uppercase text-xs text-muted-foreground">
               Peremoga
             </span>
           )}
-          <div className="absolute top-1 left-1 sm:top-2 sm:left-2 flex flex-col items-start gap-1 max-w-[72%] sm:max-w-[calc(100%-1rem)]">
+          <div className="absolute top-2 left-2 flex flex-col items-start gap-1 max-w-[80%] sm:max-w-[calc(100%-1rem)]">
             {item.promo && (
-              <span className="bg-destructive text-destructive-foreground font-body uppercase tracking-[0.05em] sm:tracking-[0.2em] text-[7px] sm:text-[9px] leading-tight px-1 py-0.5 sm:px-2 sm:py-1">
+              <span className="bg-destructive text-destructive-foreground font-body uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[8px] sm:text-[9px] leading-tight px-1.5 py-0.5 sm:px-2 sm:py-1">
                 {item.promo}
               </span>
             )}
             {item.badge && (
               <span
-                className={`font-body uppercase tracking-[0.05em] sm:tracking-[0.2em] text-[7px] sm:text-[9px] leading-tight px-1 py-0.5 sm:px-2 sm:py-1 ${
+                className={`font-body uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[8px] sm:text-[9px] leading-tight px-1.5 py-0.5 sm:px-2 sm:py-1 ${
                   item.badge === "NEW"
                     ? "bg-destructive text-destructive-foreground"
                     : "bg-primary text-primary-foreground"
@@ -292,9 +292,9 @@ export default function Storefront({
           </div>
         </div>
 
-        <div className="order-1 sm:order-none flex-1 min-w-0 flex flex-col">
+        <div className="flex-1 min-w-0 flex flex-col">
           {base.festive && (
-            <div className="sm:mt-3 -mb-1 sm:mb-0">
+            <div className="mt-3">
               <div role="group" aria-label="Декор" className="inline-flex border border-border">
                 {(["classic", "festive"] as const).map((v) => {
                   const active = (v === "festive") === festiveShown;
@@ -318,7 +318,7 @@ export default function Storefront({
               )}
             </div>
           )}
-          <div className="sm:mt-3 flex items-start justify-between gap-3">
+          <div className="mt-3 flex items-start justify-between gap-3">
             <h3 className="font-display-black uppercase text-sm leading-tight">{item.name}</h3>
             <span className="font-mono text-sm whitespace-nowrap">
               {item.originalPrice !== null && (
@@ -332,7 +332,7 @@ export default function Storefront({
           {item.description && (
             <p
               onClick={() => setOpenDesc((prev) => ({ ...prev, [item.id]: !prev[item.id] }))}
-              className={`text-[11px] text-muted-foreground mt-1 sm:mt-2 leading-relaxed font-light cursor-pointer sm:cursor-default sm:line-clamp-none ${openDesc[item.id] ? "" : "line-clamp-2"}`}
+              className={`text-[11px] text-muted-foreground mt-2 leading-relaxed font-light cursor-pointer sm:cursor-default sm:line-clamp-none ${openDesc[item.id] ? "" : "line-clamp-2"}`}
             >
               {item.description}
               {item.description.length > 60 && (
@@ -342,16 +342,16 @@ export default function Storefront({
               )}
             </p>
           )}
-          <p className="font-body text-[10px] uppercase tracking-[0.25em] text-muted-foreground mt-1 sm:mt-2">
+          <p className="font-body text-[10px] uppercase tracking-[0.25em] text-muted-foreground mt-2">
             {item.weight}
             {item.minOrder ? ` · мін. ${item.minOrder} шт.` : ""}
             {item.freezable ? " · можна заморожувати" : ""}
           </p>
           {item.storage && (
-            <p className="hidden sm:block font-body text-[10px] text-muted-foreground/80 mt-1">{item.storage}</p>
+            <p className="font-body text-[10px] text-muted-foreground/80 mt-1">{item.storage}</p>
           )}
 
-          <div className="mt-auto pt-2 sm:pt-4 flex items-center justify-between gap-3">
+          <div className="mt-auto pt-4 flex items-center justify-between gap-3">
             <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
               {qty > 0 ? `${qty} × ${formatUAH(item.price)} = ${formatUAH(qty * item.price)}` : ""}
             </span>
@@ -501,7 +501,7 @@ export default function Storefront({
               </p>
             </div>
             {promoItems.length > 0 ? (
-              <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-6 sm:gap-y-10">
+              <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-10">
                 {promoItems.map(({ item }) => renderItem(item, "promo-"))}
               </ul>
             ) : (
@@ -540,7 +540,7 @@ export default function Storefront({
                   </p>
                 )}
               </div>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-6 sm:gap-y-10">
+              <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-10">
                 {cat.items.filter((i) => !i.variantOf).map((item) => renderItem(item))}
               </ul>
             </section>
@@ -611,7 +611,7 @@ export default function Storefront({
           <DialogHeader>
             <DialogTitle className="font-display-black uppercase text-lg">Дякуємо за замовлення!</DialogTitle>
             <DialogDescription className="font-body text-sm text-muted-foreground">
-              Доставка буде здійснена згідно з графіком.
+              Доставка буде здійснена згідно з графіком (9:00 - 14:00).
             </DialogDescription>
           </DialogHeader>
           <Button type="button" onClick={() => setPlacedOpen(false)}>
