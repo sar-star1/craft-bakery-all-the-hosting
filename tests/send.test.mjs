@@ -59,6 +59,11 @@ check("the team's alert shows no amounts at all", !/₴|грн|1974|250/.test(te
 check("items are listed one per line", text.includes("• Наполеон ×1\n• Еклер ×6"), text);
 
 // a very long order is never cut: it goes out in several messages, the button only on the last
+// with categories: «Назва ×N (Категорія)»
+tg.length = 0;
+await announceNewOrder({ orderId: "o3", origin: "сайту", venueName: "К", total: 1, deliveryFee: 0, summary: "Наполеон ×1, Еклер ×6", items: [{ name: "Наполеон", qty: 1, category: "Торти" }, { name: "Еклер", qty: 6, category: "Еклери та макаруни" }], needsReview: false });
+const withCat = tg[0]?.body.text ?? "";
+check("each item shows its category in parentheses", withCat.includes("• Наполеон ×1 (Торти)\n• Еклер ×6 (Еклери та макаруни)"), withCat);
 tg.length = 0;
 const many = Array.from({ length: 400 }, (_, i) => `Позиція з довгою назвою номер ${i + 1}, особлива ×${i + 1}`).join(", ");
 await announceNewOrder({ orderId: "o2", origin: "сайту", venueName: "Велика кав'ярня", total: 99999, deliveryFee: 0, summary: many, needsReview: false });

@@ -66,6 +66,7 @@ const order = (address, qty = 1) => ({ customer_name: "Кав'ярня", fop: "�
 reset();
 await submitWebsiteOrder(order("Лівий берег, вул. Тестова 1"));
 check("a left-bank address is charged 300", tables.orders[0].item_details_uk.delivery_fee === 300 && tables.orders[0].total_amount === 1550 && tables.orders[0].item_details_uk.delivery_zone === "left", JSON.stringify(tables.orders[0].item_details_uk));
+check("the team's alert names each item with its category", tg.some((c) => c.method === "sendMessage" && /• Наполеон ×1 \(Торти\)/.test(c.body.text)), JSON.stringify(tg.map((c) => c.body.text)));
 reset();
 await submitWebsiteOrder(order("вул. Садова 5"));
 check("a right-bank address is charged 250", tables.orders[0].item_details_uk.delivery_fee === 250 && tables.orders[0].item_details_uk.delivery_zone === "right");

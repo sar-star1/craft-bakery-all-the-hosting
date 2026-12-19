@@ -147,6 +147,7 @@ export async function submitWebsiteOrder(input: SubmitOrderInput): Promise<Submi
       total: grand_total,
       deliveryFee: delivery_fee,
       summary,
+      items: lines,
       needsReview,
       reviewReason,
     });
