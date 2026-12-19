@@ -218,6 +218,7 @@ export async function placeChatOrder(
       total: priced.grand_total,
       deliveryFee: priced.delivery_fee,
       summary,
+      items: priced.lines,
       needsReview: false,
       note: draft.requested_date ? `Бажана дата: ${draft.requested_date}` : undefined,
       approvalNote: APPROVAL_LABEL[approval],

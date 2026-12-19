@@ -186,6 +186,8 @@ export async function announceNewOrder(input: {
   total: number; // what the client pays, delivery included (kept for callers; the team's chat doesn't show amounts)
   deliveryFee: number;
   summary: string;
+  // The same items with their menu category, so the team sees what each one is: «Назва ×2 (Категорія)».
+  items?: { name: string; qty: number; category?: string }[];
   needsReview: boolean;
   note?: string;
   // Why a person should look at it first (default: it is not attached to any client).
@@ -198,7 +200,9 @@ export async function announceNewOrder(input: {
   const base = process.env.SITE_URL?.replace(/\/$/, "");
   const status = input.needsReview ? "pending_review" : "new";
   // One item per line, the whole order — however long it is. (Items end in «×N»; a name may contain a comma.)
-  const items = input.summary.split(/(?<=×\d+),\s*/).map((s) => s.trim()).filter(Boolean);
+  const items = input.items?.length
+    ? input.items.map((i) => `${i.name} ×${i.qty}${i.category ? ` (${i.category})` : ""}`)
+    : input.summary.split(/(?<=×\d+),\s*/).map((s) => s.trim()).filter(Boolean);
   const text = [
       `${input.amended ? "✏️ ЗАМОВЛЕННЯ ЗМІНЕНО" : "📦 НОВЕ ЗАМОВЛЕННЯ"} з ${input.origin}`,
       `Назва: ${input.venueName}`,
